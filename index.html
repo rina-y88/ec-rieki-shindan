@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>利益が残るEC診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --border: #2a2a3a;
+    --danger: #ff4444;
+    --warning: #ffaa00;
+    --success: #44ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 60px 0 48px;
+    text-align: center;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 24px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 7vw, 52px);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 em {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.8;
+    max-width: 480px;
+    margin: 0 auto 32px;
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .hero-meta span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hero-meta span::before {
+    content: '✓';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: none;
+  }
+
+  .progress-wrap.visible { display: block; }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width .4s ease;
+    width: 0%;
+  }
+
+  /* ── FORM CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 12px;
+  }
+
+  .step-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .q-num {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .q-text {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all .18s ease;
+    font-size: 14px;
+    line-height: 1.4;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform .18s ease;
+  }
+
+  .option:hover {
+    border-color: rgba(232,255,71,0.4);
+    background: rgba(232,255,71,0.04);
+  }
+
+  .option.selected {
+    border-color: var(--accent);
+    background: rgba(232,255,71,0.08);
+  }
+
+  .option.selected::before {
+    transform: scaleY(1);
+  }
+
+  .option-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    transition: all .18s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .option.selected .option-dot {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .option.selected .option-dot::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #000;
+  }
+
+  /* multi select */
+  .option.multi .option-dot {
+    border-radius: 4px;
+  }
+
+  /* text input */
+  .text-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color .18s;
+    outline: none;
+  }
+
+  .text-input:focus {
+    border-color: rgba(232,255,71,0.5);
+  }
+
+  .text-input::placeholder { color: var(--text-muted); }
+
+  .input-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  /* ── NAV BUTTONS ── */
+  .nav {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .btn {
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .18s ease;
+    border: none;
+    letter-spacing: .02em;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    flex: 1;
+  }
+
+  .btn-primary:hover { background: #d4eb3a; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1.5px solid var(--border);
+    padding: 14px 20px;
+  }
+
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+
+  /* ── RESULT ── */
+  #result { display: none; }
+
+  .result-hero {
+    text-align: center;
+    padding: 48px 0 32px;
+  }
+
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .type-badge.danger { background: rgba(255,68,68,.15); color: var(--danger); border: 1px solid rgba(255,68,68,.3); }
+  .type-badge.warning { background: rgba(255,170,0,.15); color: var(--warning); border: 1px solid rgba(255,170,0,.3); }
+  .type-badge.info { background: rgba(68,255,136,.15); color: var(--success); border: 1px solid rgba(68,255,136,.3); }
+
+  .result-type-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 6vw, 44px);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .result-type-name .accent { color: var(--accent); }
+
+  .result-summary {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.8;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* score bars */
+  .scores-wrap {
+    margin-bottom: 12px;
+  }
+
+  .scores-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .score-label {
+    font-size: 13px;
+    width: 110px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .score-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    width: 0%;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  .score-val {
+    font-size: 13px;
+    font-weight: 700;
+    width: 36px;
+    text-align: right;
+  }
+
+  /* issues */
+  .issues-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .issue-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border-radius: 8px;
+    border-left: 3px solid var(--danger);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .issue-item.warn { border-left-color: var(--warning); }
+  .issue-item.ok { border-left-color: var(--success); }
+
+  .issue-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* CTA */
+  .cta-card {
+    background: linear-gradient(135deg, rgba(232,255,71,.08) 0%, rgba(255,107,53,.08) 100%);
+    border: 1px solid rgba(232,255,71,.25);
+    border-radius: 12px;
+    padding: 36px 32px;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .cta-card h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+  }
+
+  .cta-card p {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+    font-size: 15px;
+    font-family: inherit;
+    padding: 16px 32px;
+    border-radius: 8px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all .18s ease;
+    letter-spacing: .02em;
+  }
+
+  .cta-btn:hover { background: #d4eb3a; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,255,71,.2); }
+
+  .cta-note {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .share-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    transition: all .18s;
+    text-decoration: none;
+  }
+
+  .share-btn:hover { border-color: var(--text); color: var(--text); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up { animation: fadeUp .4s ease forwards; }
+
+  .question-block {
+    animation: fadeUp .3s ease;
+  }
+
+  /* hide all step blocks initially */
+  .step-block { display: none; }
+  .step-block.active { display: block; }
+
+  /* ── MOBILE ── */
+  @media (max-width: 480px) {
+    .card { padding: 24px 20px; }
+    .cta-card { padding: 28px 20px; }
+    .hero-meta { flex-direction: column; align-items: center; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div class="progress-wrap" id="progressWrap">
+  <div class="progress-info">
+    <span id="progressLabel">Q1 / 9</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero" id="heroSection">
+    <div class="hero-tag">無料 EC 診断</div>
+    <h1>売上より、<br><em>利益が残る</em><br>ECへ。</h1>
+    <p class="hero-sub">
+      ROAS が良くても、売上が伸びていても、利益が残らない EC には構造的な理由があります。
+      8 問の診断で、あなたの EC の課題タイプを可視化します。
+    </p>
+    <div class="hero-meta">
+      <span>8問・約1分</span>
+      <span>完全無料</span>
+      <span>診断後にZoom相談可</span>
+    </div>
+  </div>
+
+  <!-- ===== FORM ===== -->
+  <div id="formSection">
+
+    <!-- STEP 1 -->
+    <div class="card step-block active" id="step-1">
+      <div class="step-label">Step 1｜基本情報</div>
+
+      <!-- Q1 -->
+      <div class="question-block" id="qblock-1">
+        <div class="q-num">Q1</div>
+        <div class="q-text">ECサイトのURLを教えてください<br><small style="font-weight:400;font-size:13px;color:var(--text-muted)">（任意・後でZoomの際に確認することも可）</small></div>
+        <input class="text-input" type="url" id="q1" placeholder="https://yourshop.com" />
+        <div class="input-hint">入力しなくても診断できます</div>
+        <div class="nav">
+          <button class="btn btn-primary" onclick="nextQ(1)">次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="card step-block" id="step-2">
+      <div class="step-label">Step 1｜基本情報</div>
+      <div class="question-block">
+        <div class="q-num">Q2</div>
+        <div class="q-text">現在の月商に近いものを選んでください</div>
+        <div class="options" id="opts-2">
+          <div class="option" onclick="selectOpt(2,0,'〜50万円')"><div class="option-dot"></div>〜50万円</div>
+          <div class="option" onclick="selectOpt(2,1,'50〜100万円')"><div class="option-dot"></div>50〜100万円</div>
+          <div class="option" onclick="selectOpt(2,2,'100〜300万円')"><div class="option-dot"></div>100〜300万円</div>
+          <div class="option" onclick="selectOpt(2,3,'300〜1000万円')"><div class="option-dot"></div>300〜1000万円</div>
+          <div class="option" onclick="selectOpt(2,4,'1000万〜5000万円')"><div class="option-dot"></div>1000万〜5000万円</div>
+          <div class="option" onclick="selectOpt(2,5,'5000万円以上')"><div class="option-dot"></div>5000万円以上</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(2)">← 戻る</button>
+          <button class="btn btn-primary" id="next-2" onclick="nextQ(2)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="card step-block" id="step-3">
+      <div class="step-label">Step 2｜広告・集客状況</div>
+      <div class="question-block">
+        <div class="q-num">Q3</div>
+        <div class="q-text">Meta広告（Instagram/Facebook広告）を利用していますか？</div>
+        <div class="options" id="opts-3">
+          <div class="option" onclick="selectOpt(3,0,'はい')"><div class="option-dot"></div>はい・運用中</div>
+          <div class="option" onclick="selectOpt(3,1,'いいえ')"><div class="option-dot"></div>いいえ・使っていない</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(3)">← 戻る</button>
+          <button class="btn btn-primary" id="next-3" onclick="nextQ(3)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card step-block" id="step-4">
+      <div class="step-label">Step 2｜広告・集客状況</div>
+      <div class="question-block">
+        <div class="q-num">Q4</div>
+        <div class="q-text">毎月の広告費に近いものを選んでください</div>
+        <div class="options" id="opts-4">
+          <div class="option" onclick="selectOpt(4,0,'広告は使っていない')"><div class="option-dot"></div>広告は使っていない</div>
+          <div class="option" onclick="selectOpt(4,1,'〜10万円')"><div class="option-dot"></div>〜10万円</div>
+          <div class="option" onclick="selectOpt(4,2,'10〜30万円')"><div class="option-dot"></div>10〜30万円</div>
+          <div class="option" onclick="selectOpt(4,3,'30〜100万円')"><div class="option-dot"></div>30〜100万円</div>
+          <div class="option" onclick="selectOpt(4,4,'100万円以上')"><div class="option-dot"></div>100万円以上</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(4)">← 戻る</button>
+          <button class="btn btn-primary" id="next-4" onclick="nextQ(4)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card step-block" id="step-5">
+      <div class="step-label">Step 2｜広告・集客状況</div>
+      <div class="question-block">
+        <div class="q-num">Q5</div>
+        <div class="q-text">売上の構成は、どちらに近いですか？</div>
+        <div class="options" id="opts-5">
+          <div class="option" onclick="selectOpt(5,0,'新規購入がほとんど')"><div class="option-dot"></div>新規購入がほとんど（9割以上）</div>
+          <div class="option" onclick="selectOpt(5,1,'新規購入が多い')"><div class="option-dot"></div>新規購入が多い（7〜8割）</div>
+          <div class="option" onclick="selectOpt(5,2,'新規とリピート半々')"><div class="option-dot"></div>新規とリピート半々</div>
+          <div class="option" onclick="selectOpt(5,3,'リピートが多い')"><div class="option-dot"></div>リピートが多い</div>
+          <div class="option" onclick="selectOpt(5,4,'わからない')"><div class="option-dot"></div>わからない</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(5)">← 戻る</button>
+          <button class="btn btn-primary" id="next-5" onclick="nextQ(5)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card step-block" id="step-6">
+      <div class="step-label">Step 3｜導線・データ環境</div>
+      <div class="question-block">
+        <div class="q-num">Q6</div>
+        <div class="q-text">LINE公式アカウントを活用していますか？</div>
+        <div class="options" id="opts-6">
+          <div class="option" onclick="selectOpt(6,0,'活用している')"><div class="option-dot"></div>活用している（配信・ステップ等）</div>
+          <div class="option" onclick="selectOpt(6,1,'作っているだけ')"><div class="option-dot"></div>作っているだけ・ほぼ使っていない</div>
+          <div class="option" onclick="selectOpt(6,2,'ない')"><div class="option-dot"></div>LINE公式アカウントがない</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(6)">← 戻る</button>
+          <button class="btn btn-primary" id="next-6" onclick="nextQ(6)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card step-block" id="step-7">
+      <div class="step-label">Step 3｜導線・データ環境</div>
+      <div class="question-block">
+        <div class="q-num">Q7</div>
+        <div class="q-text">LP（ランディングページ）はありますか？</div>
+        <div class="options" id="opts-7">
+          <div class="option" onclick="selectOpt(7,0,'ある')"><div class="option-dot"></div>ある（広告との連携もできている）</div>
+          <div class="option" onclick="selectOpt(7,1,'一部だけある')"><div class="option-dot"></div>一部の商品にだけある</div>
+          <div class="option" onclick="selectOpt(7,2,'ない')"><div class="option-dot"></div>ない・通常のページのみ</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(7)">← 戻る</button>
+          <button class="btn btn-primary" id="next-7" onclick="nextQ(7)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card step-block" id="step-8">
+      <div class="step-label">Step 3｜導線・データ環境</div>
+      <div class="question-block">
+        <div class="q-num">Q8</div>
+        <div class="q-text">Google Analytics 4（GA4）を利用していますか？</div>
+        <div class="options" id="opts-8">
+          <div class="option" onclick="selectOpt(8,0,'利用している')"><div class="option-dot"></div>利用していて、定期的に確認している</div>
+          <div class="option" onclick="selectOpt(8,1,'入れているが見ていない')"><div class="option-dot"></div>入れているが、ほとんど見ていない</div>
+          <div class="option" onclick="selectOpt(8,2,'名前は聞いたことある')"><div class="option-dot"></div>名前は聞いたことあるが未設定</div>
+          <div class="option" onclick="selectOpt(8,3,'利用していない')"><div class="option-dot"></div>利用していない・わからない</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(8)">← 戻る</button>
+          <button class="btn btn-primary" id="next-8" onclick="nextQ(8)" disabled>次へ →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="card step-block" id="step-9">
+      <div class="step-label">Step 4｜現在の悩み</div>
+      <div class="question-block">
+        <div class="q-num">Q9　複数選択可</div>
+        <div class="q-text">現在、当てはまる悩みをすべて選んでください</div>
+        <div class="options" id="opts-9">
+          <div class="option multi" onclick="toggleMulti(9,0,'売上はあるのに利益が残らない')"><div class="option-dot"></div>売上はあるのに利益が残らない</div>
+          <div class="option multi" onclick="toggleMulti(9,1,'広告費がどんどん増えている')"><div class="option-dot"></div>広告費がどんどん増えている</div>
+          <div class="option multi" onclick="toggleMulti(9,2,'ROASは悪くないのに不安')"><div class="option-dot"></div>ROASは悪くないのに不安</div>
+          <div class="option multi" onclick="toggleMulti(9,3,'LP改善できていない')"><div class="option-dot"></div>LP改善できていない</div>
+          <div class="option multi" onclick="toggleMulti(9,4,'リピートが弱い')"><div class="option-dot"></div>リピートが弱い</div>
+          <div class="option multi" onclick="toggleMulti(9,5,'何を改善すればいいかわからない')"><div class="option-dot"></div>何を改善すればいいかわからない</div>
+          <div class="option multi" onclick="toggleMulti(9,6,'数字を見れていない')"><div class="option-dot"></div>数字を見れていない</div>
+          <div class="option multi" onclick="toggleMulti(9,7,'広告代理店任せになっている')"><div class="option-dot"></div>広告代理店任せになっている</div>
+        </div>
+        <div class="nav">
+          <button class="btn btn-secondary" onclick="prevStep(9)">← 戻る</button>
+          <button class="btn btn-primary" id="next-9" onclick="showResult()" disabled>診断結果を見る →</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /formSection -->
+
+  <!-- ===== RESULT ===== -->
+  <div id="result">
+
+    <div class="result-hero fade-up">
+      <div class="type-badge" id="resultBadge">診断結果</div>
+      <div class="result-type-name" id="resultTypeName"></div>
+      <p class="result-summary" id="resultSummary"></p>
+    </div>
+
+    <div class="card scores-wrap fade-up">
+      <div class="scores-title">課題スコア</div>
+      <div class="score-row">
+        <div class="score-label">広告依存リスク</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" id="score-ad" style="background:var(--danger)"></div></div>
+        <div class="score-val" id="val-ad">-</div>
+      </div>
+      <div class="score-row">
+        <div class="score-label">利益圧迫リスク</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" id="score-profit" style="background:var(--warning)"></div></div>
+        <div class="score-val" id="val-profit">-</div>
+      </div>
+      <div class="score-row">
+        <div class="score-label">導線ロスリスク</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" id="score-funnel" style="background:#7c9fff)"></div></div>
+        <div class="score-val" id="val-funnel">-</div>
+      </div>
+      <div class="score-row">
+        <div class="score-label">リピート弱リスク</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" id="score-repeat" style="background:#b47fff"></div></div>
+        <div class="score-val" id="val-repeat">-</div>
+      </div>
+    </div>
+
+    <div class="card fade-up">
+      <div class="scores-title">あなたのECで確認すべきポイント</div>
+      <ul class="issues-list" id="issuesList"></ul>
+    </div>
+
+    <div class="cta-card fade-up">
+      <h3>実データで、もっと詳しく<br>確認してみませんか？</h3>
+      <p>
+        Shopify・Meta広告・GA4 の画面を一緒に見ながら、<br>
+        利益が残らない<strong style="color:var(--text)">本当の原因</strong>を 30 分で整理します。<br>
+        完全無料・売り込みなし。
+      </p>
+      <a href="YOUR_CALENDLY_URL" class="cta-btn" target="_blank">
+        📅 無料 Zoom 相談に申し込む
+      </a>
+      <div class="cta-note">所要時間 30 分｜完全無料｜Zoom にて実施</div>
+      <div class="share-row">
+        <a class="share-btn" id="shareX" href="#" target="_blank">𝕏 結果をシェア</a>
+        <button class="share-btn" onclick="copyLink()">🔗 リンクをコピー</button>
+      </div>
+    </div>
+
+  </div><!-- /result -->
+
+</div><!-- /wrap -->
+
+<script>
+// ── STATE ──
+const answers = {};
+const multiAnswers = { 9: [] };
+let currentStep = 1;
+const TOTAL_Q = 9;
+
+// ── STEP NAVIGATION ──
+function showStep(n) {
+  document.querySelectorAll('.step-block').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('step-' + n);
+  if (el) el.classList.add('active');
+  currentStep = n;
+  updateProgress(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const prog = document.getElementById('progressWrap');
+  if (n > 1) prog.classList.add('visible');
+  else prog.classList.remove('visible');
+}
+
+function updateProgress(n) {
+  const pct = Math.round(((n - 1) / TOTAL_Q) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = 'Q' + n + ' / ' + TOTAL_Q;
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+function nextQ(qNum) {
+  if (qNum === 1) {
+    answers[1] = document.getElementById('q1').value || '（未入力）';
+    showStep(2);
+  } else {
+    showStep(qNum + 1);
+  }
+}
+
+function prevStep(stepNum) {
+  showStep(stepNum - 1);
+}
+
+// ── SINGLE SELECT ──
+function selectOpt(qNum, idx, val) {
+  const container = document.getElementById('opts-' + qNum);
+  container.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.toggle('selected', i === idx);
+  });
+  answers[qNum] = val;
+  const btn = document.getElementById('next-' + qNum);
+  if (btn) btn.disabled = false;
+}
+
+// ── MULTI SELECT ──
+function toggleMulti(qNum, idx, val) {
+  const container = document.getElementById('opts-' + qNum);
+  const options = container.querySelectorAll('.option');
+  const el = options[idx];
+  el.classList.toggle('selected');
+
+  if (!multiAnswers[qNum]) multiAnswers[qNum] = [];
+  const arr = multiAnswers[qNum];
+  const pos = arr.indexOf(val);
+  if (pos === -1) arr.push(val);
+  else arr.splice(pos, 1);
+
+  const btn = document.getElementById('next-' + qNum);
+  if (btn) btn.disabled = arr.length === 0;
+}
+
+// ── SCORING & RESULT ──
+function showResult() {
+  const a = answers;
+  const worries = multiAnswers[9] || [];
+
+  // Scores 0-100
+  let adScore = 0, profitScore = 0, funnelScore = 0, repeatScore = 0;
+
+  // Ad dependency
+  if (a[3] === 'はい') adScore += 30;
+  if (a[4] === '30〜100万円') adScore += 20;
+  if (a[4] === '100万円以上') adScore += 35;
+  if (a[4] === '10〜30万円') adScore += 10;
+  if (a[5] === '新規購入がほとんど') adScore += 35;
+  if (a[5] === '新規購入が多い') adScore += 20;
+  if (worries.includes('広告費がどんどん増えている')) adScore += 10;
+  if (worries.includes('広告代理店任せになっている')) adScore += 10;
+  adScore = Math.min(adScore, 100);
+
+  // Profit squeeze
+  if (a[4] === '100万円以上') profitScore += 40;
+  if (a[4] === '30〜100万円') profitScore += 25;
+  if (worries.includes('売上はあるのに利益が残らない')) profitScore += 35;
+  if (worries.includes('ROASは悪くないのに不安')) profitScore += 20;
+  if (a[2] === '1000万〜5000万円' || a[2] === '5000万円以上') profitScore += 10;
+  profitScore = Math.min(profitScore, 100);
+
+  // Funnel loss
+  if (a[6] === 'ない') funnelScore += 25;
+  if (a[6] === '作っているだけ') funnelScore += 15;
+  if (a[7] === 'ない') funnelScore += 25;
+  if (a[7] === '一部だけある') funnelScore += 15;
+  if (a[8] === '利用していない') funnelScore += 25;
+  if (a[8] === '名前は聞いたことある') funnelScore += 15;
+  if (a[8] === '入れているが見ていない') funnelScore += 10;
+  if (worries.includes('LP改善できていない')) funnelScore += 15;
+  if (worries.includes('数字を見れていない')) funnelScore += 10;
+  funnelScore = Math.min(funnelScore, 100);
+
+  // Repeat weakness
+  if (a[5] === '新規購入がほとんど') repeatScore += 40;
+  if (a[5] === '新規購入が多い') repeatScore += 25;
+  if (a[6] === 'ない') repeatScore += 20;
+  if (a[6] === '作っているだけ') repeatScore += 10;
+  if (worries.includes('リピートが弱い')) repeatScore += 30;
+  repeatScore = Math.min(repeatScore, 100);
+
+  // Determine primary type
+  const scores = [
+    { type: 'ad', score: adScore },
+    { type: 'profit', score: profitScore },
+    { type: 'funnel', score: funnelScore },
+    { type: 'repeat', score: repeatScore },
+  ];
+  scores.sort((a, b) => b.score - a.score);
+  const primary = scores[0].type;
+  const maxScore = scores[0].score;
+
+  // Type definitions
+  const types = {
+    ad: {
+      badge: '⚠️ 要注意',
+      badgeClass: 'danger',
+      name: '広告依存型 EC',
+      accentWord: '広告依存型',
+      summary: '広告を止めた瞬間に売上が消えるリスクがあります。ROAS が良くても、広告なしでは生きられない構造になっている可能性が高いです。このままでは広告費が増え続け、利益が圧迫され続けます。',
+      issues: [
+        { level: 'danger', icon: '🔴', text: '広告停止時に売上が大きく落ちる可能性があります' },
+        { level: 'warn', icon: '🟡', text: '新規獲得コストが上昇し続けるリスクがあります' },
+        { level: 'warn', icon: '🟡', text: 'リピート導線が弱く、LTV が低い状態の可能性があります' },
+      ]
+    },
+    profit: {
+      badge: '⚠️ 要注意',
+      badgeClass: 'danger',
+      name: '利益圧迫型 EC',
+      accentWord: '利益圧迫型',
+      summary: '売上は立っているのに、利益が手元に残りづらい構造になっている可能性があります。広告費・原価・人件費のバランスが崩れており、売上が増えるほど苦しくなるケースです。',
+      issues: [
+        { level: 'danger', icon: '🔴', text: '広告費と売上が連動して増え、利益率が改善しない可能性があります' },
+        { level: 'danger', icon: '🔴', text: '売上規模の割に手残りが少なくなっている可能性があります' },
+        { level: 'warn', icon: '🟡', text: 'コスト構造の見直しで利益率を改善できる余地がある可能性があります' },
+      ]
+    },
+    funnel: {
+      badge: '📊 改善余地あり',
+      badgeClass: 'warning',
+      name: '導線取りこぼし型 EC',
+      accentWord: '導線取りこぼし型',
+      summary: '集客はできているのに、途中で見込み客を取りこぼしている可能性があります。LP・LINE・GA4 などの整備が不十分で、本来転換できるはずのユーザーが離脱しています。',
+      issues: [
+        { level: 'warn', icon: '🟡', text: 'LP が弱く、広告費に対して転換率が低い可能性があります' },
+        { level: 'warn', icon: '🟡', text: 'GA4 未活用で改善の根拠データが取れていない可能性があります' },
+        { level: 'ok', icon: '🟢', text: '導線整備で広告費を増やさずに売上アップできる余地があります' },
+      ]
+    },
+    repeat: {
+      badge: '📊 改善余地あり',
+      badgeClass: 'warning',
+      name: 'リピート弱型 EC',
+      accentWord: 'リピート弱型',
+      summary: '新規獲得に依存しすぎており、利益が積み上がりづらい構造になっています。一度買ってくれたお客様が戻ってこない状態は、広告費を垂れ流し続けることと同じです。',
+      issues: [
+        { level: 'danger', icon: '🔴', text: '新規依存が高く、広告を止めると売上が消えるリスクがあります' },
+        { level: 'warn', icon: '🟡', text: 'LTV（顧客生涯価値）が低く、1件獲得コストの回収が遅い可能性があります' },
+        { level: 'ok', icon: '🟢', text: 'LINE・メルマガ整備でリピート率を改善できる余地があります' },
+      ]
+    }
+  };
+
+  const t = types[primary];
+
+  // Render
+  document.getElementById('formSection').style.display = 'none';
+  document.getElementById('heroSection').style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+
+  const badge = document.getElementById('resultBadge');
+  badge.textContent = t.badge;
+  badge.className = 'type-badge ' + t.badgeClass;
+
+  document.getElementById('resultTypeName').innerHTML = 'あなたは<br><span class="accent">' + t.accentWord + '</span>です';
+  document.getElementById('resultSummary').textContent = t.summary;
+
+  // Animate scores
+  setTimeout(() => {
+    setScore('ad', adScore);
+    setScore('profit', profitScore);
+    setScore('funnel', funnelScore);
+    setScore('repeat', repeatScore);
+  }, 200);
+
+  // Issues
+  const list = document.getElementById('issuesList');
+  list.innerHTML = '';
+  t.issues.forEach(issue => {
+    const li = document.createElement('li');
+    li.className = 'issue-item ' + issue.level;
+    li.innerHTML = '<span class="issue-icon">' + issue.icon + '</span><span>' + issue.text + '</span>';
+    list.appendChild(li);
+  });
+
+  // Share X
+  const shareText = encodeURIComponent('【EC無料診断】私のECは「' + t.name + '」と診断されました。\n\nROASや売上だけ見てても利益は残らない。\n\n#EC診断 #利益が残るEC');
+  document.getElementById('shareX').href = 'https://twitter.com/intent/tweet?text=' + shareText;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setScore(id, val) {
+  document.getElementById('score-' + id).style.width = val + '%';
+  document.getElementById('val-' + id).textContent = val;
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    alert('リンクをコピーしました');
+  });
+}
+</script>
+</body>
+</html>
